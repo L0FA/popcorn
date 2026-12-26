@@ -1,5 +1,6 @@
 import Hero from "@/components/Hero";
 import Fila from "@/components/Fila";
+import QueVeoHoy from "@/components/QueVeoHoy";
 import { filas } from "@/lib/tmdb";
 
 export default function Inicio() {
@@ -8,6 +9,7 @@ export default function Inicio() {
             <Hero />
             <div className="relative z-10 mt-4 flex flex-col gap-10 sm:gap-12">
                 <Fila titulo="Tendencias de hoy" bajada="Lo que más se está viendo en este momento" cargar={filas.tendencias} clave="tendencias" />
+                <QueVeoHoy />
                 <Fila titulo="En cines de Argentina" cargar={filas.enCines} clave="en-cines" variante="paisaje" />
                 <Fila titulo="Series del momento" cargar={filas.seriesDelMomento} clave="series-momento" verTodo="/series" />
                 <Fila titulo="Cine argentino" bajada="De Relatos salvajes para acá: lo más visto hecho en casa" cargar={filas.cineArgentino} clave="cine-argentino" variante="paisaje" />
