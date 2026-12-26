@@ -118,6 +118,23 @@ api.post("/salida", async (req, res, next) => {
 
 api.get("/yo", conUsuario, (req, res) => res.json({ email: req.usuario.email }));
 
+// Borrar la cuenta: pide la contraseña otra vez. Sesiones y datos se van por ON DELETE CASCADE.
+api.delete("/yo", conUsuario, async (req, res, next) => {
+    try {
+        const freno = `${req.ip}|${req.usuario.email}`;
+        if (bloqueado(freno)) return res.status(429).json({ error: "Demasiados intentos. Probá de nuevo en 10 minutos." });
+        const [rows] = await db.execute("SELECT hash FROM usuarios WHERE id = ?", [req.usuario.id]);
+        if (!(await verificar(String(req.body?.password ?? "").slice(0, 200), rows[0].hash))) {
+            anotarFallo(freno);
+            return res.status(401).json({ error: "La contraseña no coincide." });
+        }
+        await db.execute("DELETE FROM usuarios WHERE id = ?", [req.usuario.id]);
+        res.clearCookie(COOKIE, { path: "/" }).json({ ok: true });
+    } catch (e) {
+        next(e);
+    }
+});
+
 // Datos sincronizados: un valor por clave (Mi lista, vistas, plataformas, seguimiento, tema)
 api.get("/datos", conUsuario, async (req, res, next) => {
     try {
