@@ -5,6 +5,7 @@ import { Check, ExternalLink, Play, Plus, Star, Tv, Volume2, VolumeX } from "luc
 import { ficha, imagen, tmdb } from "@/lib/tmdb";
 import { useDatos } from "@/hooks/useDatos";
 import { useMiLista } from "@/hooks/useMiLista";
+import { useMisPlataformas } from "@/hooks/useMisPlataformas";
 import { abrirTrailer } from "@/hooks/trailer";
 import VideoFondo from "@/components/VideoFondo";
 import Fila from "@/components/Fila";
@@ -167,6 +168,9 @@ function Cabecera({ t }) {
 
 // Dónde verla: lo que informa JustWatch (vía TMDB) para Argentina, separado por forma de acceso
 function DondeVer({ proveedores, titulo }) {
+    const { ids } = useMisPlataformas();
+    const mia = (p) => ids.includes(p.provider_id);
+    const enLasMias = (proveedores?.flatrate ?? []).concat(proveedores?.free ?? [], proveedores?.ads ?? []).find(mia);
     const grupos = [
         ["flatrate", "Incluida en la suscripción"],
         ["free", "Gratis"],
@@ -185,6 +189,12 @@ function DondeVer({ proveedores, titulo }) {
                     </a>
                 )}
             </div>
+            {enLasMias && (
+                <p className="mb-5 flex items-center gap-2 rounded-xl bg-primary/10 px-4 py-3 font-medium ring-1 ring-primary/40">
+                    <Check className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                    La podés ver con tu {enLasMias.provider_name}.
+                </p>
+            )}
             {grupos.length === 0 ? (
                 <p className="text-muted-foreground">Por ahora {titulo} no figura en plataformas de Argentina. Agregala a Mi lista y fijate más adelante.</p>
             ) : (
@@ -193,13 +203,16 @@ function DondeVer({ proveedores, titulo }) {
                         <div key={k}>
                             <p className="mb-2.5 text-sm font-medium text-muted-foreground">{etiqueta}</p>
                             <ul className="flex flex-wrap gap-3">
-                                {proveedores[k].map((p) => (
+                                {[...proveedores[k]].sort((a, b) => mia(b) - mia(a)).map((p) => (
                                     <li key={p.provider_id}>
                                         <a
                                             href={proveedores.link}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="flex items-center gap-2.5 rounded-xl bg-secondary py-1.5 pr-4 pl-1.5 text-sm font-medium ring-1 ring-border transition-colors hover:ring-primary/60"
+                                            className={cn(
+                                                "flex items-center gap-2.5 rounded-xl py-1.5 pr-4 pl-1.5 text-sm font-medium ring-1 transition-colors hover:ring-primary/60",
+                                                mia(p) ? "bg-primary/10 ring-2 ring-primary" : "bg-secondary ring-border",
+                                            )}
                                         >
                                             <img src={imagen(p.logo_path, "w92")} alt="" className="size-9 rounded-lg" />
                                             {p.provider_name}

@@ -57,14 +57,57 @@ export function normalizar(item, tipoForzado) {
 const lista = (ruta, params, tipo) =>
     tmdb(ruta, params).then((d) => d.results.filter((r) => (r.poster_path || r.backdrop_path) && r.media_type !== "person").map((r) => normalizar(r, tipo)));
 
+// ---------- Dónde verla en Argentina (datos de JustWatch vía TMDB) ----------
+
+// Plataformas de suscripción más usadas en Argentina, en el orden en que se muestran
+const PLATAFORMAS = [8, 119, 337, 1899, 531, 350, 167, 339, 467, 11, 283, 457];
+// Servicios gratuitos y legales con catálogo grande en Argentina (TMDB llama "CINE" a Cine.Ar Play)
+export const GRATUITAS = [
+    [491, "Cine.Ar Play", "El catálogo de cine argentino del INCAA, gratis"],
+    [300, "Pluto TV", "Gratis con anuncios"],
+    [538, "Plex", "Gratis con anuncios"],
+];
+
+// Logos y nombres de las plataformas: se piden a TMDB una sola vez
+export async function plataformas() {
+    const [peliculas, series] = await Promise.all([tmdb("/watch/providers/movie", { watch_region: REGION }), tmdb("/watch/providers/tv", { watch_region: REGION })]);
+    const porId = new Map([...peliculas.results, ...series.results].map((p) => [p.provider_id, p]));
+    return PLATAFORMAS.map((id) => porId.get(id))
+        .filter(Boolean)
+        .map((p) => ({ id: p.provider_id, nombre: p.provider_name, logo: p.logo_path }));
+}
+
+// Parámetros de /discover según dónde se puede ver: en mis plataformas (suscripción o gratis) o gratis para todos
+export function filtroAcceso(ver, mias = []) {
+    if (ver === "gratis") return { watch_region: REGION, with_watch_monetization_types: "free|ads" };
+    if (ver === "mias" && mias.length) return { watch_region: REGION, with_watch_providers: mias.join("|"), with_watch_monetization_types: "flatrate|free|ads" };
+    return {};
+}
+
+const descubrir = (tipo, params) => lista(`/discover/${tipo}`, { sort_by: "popularity.desc", ...params }, tipo);
+
+// Intercala películas y series en una sola fila
+const mezclar = async (a, b) => {
+    const [x, y] = await Promise.all([a, b]);
+    return Array.from({ length: Math.max(x.length, y.length) }, (_, i) => [x[i], y[i]]).flat().filter(Boolean);
+};
+
 export const filas = {
     tendencias: () => lista("/trending/all/day"),
     peliculasPopulares: () => lista("/movie/popular", { region: REGION }, "movie"),
     enCines: () => lista("/movie/now_playing", { region: REGION }, "movie"),
     seriesDelMomento: () => lista("/trending/tv/week", {}, "tv"),
     mejorPuntuadas: () => lista("/movie/top_rated", {}, "movie"),
-    cineArgentino: () => lista("/discover/movie", { with_origin_country: "AR", sort_by: "popularity.desc", "vote_count.gte": 30 }, "movie"),
-    porGenero: (tipo, genero) => lista(`/discover/${tipo}`, { with_genres: genero, sort_by: "popularity.desc", "vote_count.gte": 100 }, tipo),
+    cineArgentino: (acceso = {}) => descubrir("movie", { with_origin_country: "AR", "vote_count.gte": 30, ...acceso }),
+    porGenero: (tipo, genero, acceso = {}) => descubrir(tipo, { with_genres: genero, "vote_count.gte": 100, ...acceso }),
+    // Lo más visto que está en las plataformas que eligió la persona, películas y series juntas
+    enMisPlataformas: (mias) => {
+        const acceso = filtroAcceso("mias", mias);
+        return mezclar(descubrir("movie", { "vote_count.gte": 50, ...acceso }), descubrir("tv", { "vote_count.gte": 50, ...acceso }));
+    },
+    gratis: (tipo) => descubrir(tipo, { "vote_count.gte": tipo === "tv" ? 50 : 150, ...filtroAcceso("gratis") }),
+    gratisMezcla: () => mezclar(filas.gratis("movie"), filas.gratis("tv")),
+    enServicio: (id) => mezclar(descubrir("movie", { watch_region: REGION, with_watch_providers: id }), descubrir("tv", { watch_region: REGION, with_watch_providers: id })),
 };
 
 export const GENEROS = {

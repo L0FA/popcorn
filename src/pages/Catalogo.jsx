@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
-import { GENEROS, normalizar, tmdb } from "@/lib/tmdb";
+import { Link, useSearchParams } from "react-router";
+import { filtroAcceso, GENEROS, normalizar, tmdb } from "@/lib/tmdb";
+import { useMisPlataformas } from "@/hooks/useMisPlataformas";
 import TarjetaTitulo from "@/components/TarjetaTitulo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,18 +14,28 @@ const ORDENES = [
     ["primary_release_date.desc", "Más nuevas"],
 ];
 
+const ACCESOS = [
+    ["todo", "Todo"],
+    ["mias", "En mis plataformas"],
+    ["gratis", "Gratis"],
+];
+
 // Catálogo de películas o series: género y orden quedan en la URL (se pueden compartir y volver atrás)
 export default function Catalogo({ tipo }) {
     const [params, setParams] = useSearchParams();
     const genero = params.get("genero") ?? "";
     const orden = params.get("orden") ?? ORDENES[0][0];
+    const { ids, activo } = useMisPlataformas();
+    // Sin elección en la URL, se respeta "solo lo que puedo ver" de Mis plataformas
+    const ver = params.get("ver") ?? (activo ? "mias" : "todo");
     const [paginas, setPaginas] = useState({ clave: "", items: [], pagina: 0, total: 1, cargando: false });
-    const clave = `${tipo}|${genero}|${orden}`;
+    const clave = `${tipo}|${genero}|${orden}|${ver}|${ver === "mias" ? ids.join(".") : ""}`;
+    const faltanPlataformas = ver === "mias" && ids.length === 0;
 
     // El estado se actualiza solo cuando llega la respuesta; "cargando" lo prende el botón de "Ver más"
     const cargar = (pagina) => {
         const ordenReal = tipo === "tv" ? orden.replace("primary_release_date", "first_air_date") : orden;
-        tmdb(`/discover/${tipo}`, { sort_by: ordenReal, with_genres: genero, page: String(pagina), "vote_count.gte": orden.startsWith("vote") ? "300" : "20" })
+        tmdb(`/discover/${tipo}`, { sort_by: ordenReal, with_genres: genero, page: String(pagina), "vote_count.gte": orden.startsWith("vote") ? "300" : "20", ...filtroAcceso(ver, ids) })
             .then((d) =>
                 setPaginas((p) => ({
                     clave,
@@ -41,7 +52,7 @@ export default function Catalogo({ tipo }) {
     };
 
     useEffect(() => {
-        cargar(1);
+        if (!faltanPlataformas) cargar(1);
     }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const cambiar = (k, v) => {
@@ -52,6 +63,7 @@ export default function Catalogo({ tipo }) {
     };
 
     const items = paginas.clave === clave ? paginas.items : [];
+    const sinResultados = paginas.clave === clave && items.length === 0;
     const titulo = tipo === "tv" ? "Series" : "Películas";
 
     return (
@@ -72,6 +84,20 @@ export default function Catalogo({ tipo }) {
                             </SelectContent>
                         </Select>
                     </div>
+                </div>
+                <div className="flex w-fit gap-1 rounded-full bg-secondary p-1 ring-1 ring-border" role="group" aria-label="Dónde verlas">
+                    {ACCESOS.map(([v, t]) => (
+                        <button
+                            key={v}
+                            type="button"
+                            onClick={() => cambiar("ver", v)}
+                            aria-pressed={v === ver}
+                            className={cn("relative h-8 rounded-full px-3.5 text-sm font-medium transition-colors", v === ver ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                        >
+                            {v === ver && <motion.span layoutId="acceso-activo" className="absolute inset-0 rounded-full bg-background shadow-sm ring-1 ring-border" transition={RESORTE} />}
+                            <span className="relative">{t}</span>
+                        </button>
+                    ))}
                 </div>
                 <div className="fila-scroll -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Géneros">
                     {[["", "Todos"], ...GENEROS[tipo]].map(([id, nombre]) => (
@@ -101,12 +127,24 @@ export default function Catalogo({ tipo }) {
                     </li>
                 ))}
                 {items.length === 0 &&
+                    !sinResultados &&
+                    !faltanPlataformas &&
                     Array.from({ length: 18 }, (_, i) => (
                         <li key={i}>
                             <Skeleton className="aspect-[2/3] w-full rounded-lg" />
                         </li>
                     ))}
             </ul>
+
+            {faltanPlataformas && (
+                <p className="py-16 text-center text-muted-foreground">
+                    Todavía no elegiste plataformas.{" "}
+                    <Link to="/plataformas" className="font-medium text-primary hover:underline">
+                        Elegir mis plataformas
+                    </Link>
+                </p>
+            )}
+            {sinResultados && !faltanPlataformas && <p className="py-16 text-center text-muted-foreground">No hay {titulo.toLowerCase()} con estos filtros. Probá con otro género o con “Todo”.</p>}
 
             {items.length > 0 && paginas.pagina < Math.min(paginas.total, 20) && (
                 <div className="mt-10 flex justify-center">

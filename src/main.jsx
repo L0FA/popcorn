@@ -13,6 +13,8 @@ import Inicio from "@/pages/Inicio";
 const Catalogo = lazy(() => import("@/pages/Catalogo"));
 const Ficha = lazy(() => import("@/pages/Ficha"));
 const MiLista = lazy(() => import("@/pages/MiLista"));
+const MisPlataformas = lazy(() => import("@/pages/MisPlataformas"));
+const Gratis = lazy(() => import("@/pages/Gratis"));
 
 function Estructura() {
     const { pathname } = useLocation();
@@ -81,6 +83,8 @@ createRoot(document.getElementById("root")).render(
                     <Route path="series" element={<Catalogo key="tv" tipo="tv" />} />
                     <Route path=":tipoRuta/:id" element={<Ficha />} />
                     <Route path="mi-lista" element={<MiLista />} />
+                    <Route path="plataformas" element={<MisPlataformas />} />
+                    <Route path="gratis" element={<Gratis />} />
                     <Route path="*" element={<NoEncontrado />} />
                 </Route>
             </Routes>

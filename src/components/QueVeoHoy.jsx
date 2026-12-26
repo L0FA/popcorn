@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { Info, Play, Shuffle, Star } from "lucide-react";
-import { imagen, nombreGenero, normalizar, tmdb, videos } from "@/lib/tmdb";
+import { filtroAcceso, imagen, nombreGenero, normalizar, tmdb, videos } from "@/lib/tmdb";
+import { useMisPlataformas } from "@/hooks/useMisPlataformas";
 import { useDatos } from "@/hooks/useDatos";
 import { abrirTrailer } from "@/hooks/trailer";
 import VideoFondo from "@/components/VideoFondo";
@@ -26,18 +27,22 @@ const TIEMPOS = [
     ["libre", "Lo que dure", ""],
 ];
 
-// Pide una página al azar de buenas películas que cumplan, y mezcla
-async function sortear(generos, minutos, semilla) {
-    const pagina = String(1 + (semilla % 5));
-    const d = await tmdb("/discover/movie", {
-        with_genres: generos,
-        "with_runtime.lte": minutos,
-        "with_runtime.gte": "70",
-        "vote_average.gte": "6.6",
-        "vote_count.gte": "400",
-        sort_by: "popularity.desc",
-        page: pagina,
-    });
+// Pide una página al azar de buenas películas que cumplan (y estén en mis plataformas, si corresponde), y mezcla
+async function sortear(generos, minutos, semilla, acceso) {
+    const pedir = (pagina) =>
+        tmdb("/discover/movie", {
+            with_genres: generos,
+            "with_runtime.lte": minutos,
+            "with_runtime.gte": "70",
+            "vote_average.gte": "6.6",
+            "vote_count.gte": "400",
+            sort_by: "popularity.desc",
+            page: String(pagina),
+            ...acceso,
+        });
+    // Con filtros angostos puede haber menos de 5 páginas: si la sorteada viene vacía, se usa la primera
+    let d = await pedir(1 + (semilla % 5));
+    if (d.results.length === 0 && d.total_pages > 0) d = await pedir(1);
     const lista = d.results.filter((r) => r.backdrop_path).map((r) => normalizar(r, "movie"));
     // Mezcla estable por semilla, así "Otra opción" siempre cambia
     const mezclada = lista.map((x, i) => ({ x, k: Math.sin(semilla * 97 + i * 13) })).sort((a, b) => a.k - b.k).map((o) => o.x);
@@ -51,7 +56,9 @@ export default function QueVeoHoy() {
     const [animo, setAnimo] = useState(ANIMOS[0]);
     const [tiempo, setTiempo] = useState(TIEMPOS[1]);
     const [semilla, setSemilla] = useState(() => Math.floor(Math.random() * 1000));
-    const { datos, cargando } = useDatos(() => sortear(animo[2], tiempo[2], semilla), `${animo[0]}-${tiempo[0]}-${semilla}`);
+    const { ids, activo } = useMisPlataformas();
+    const acceso = activo ? filtroAcceso("mias", ids) : {};
+    const { datos, cargando } = useDatos(() => sortear(animo[2], tiempo[2], semilla, acceso), `${animo[0]}-${tiempo[0]}-${semilla}-${activo ? ids.join(".") : "todo"}`);
 
     return (
         <section aria-labelledby="que-veo" className="px-5 sm:px-10 lg:px-14">

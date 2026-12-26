@@ -14,6 +14,8 @@ const LINKS = [
     ["/", "Inicio"],
     ["/peliculas", "Películas"],
     ["/series", "Series"],
+    ["/gratis", "Gratis"],
+    ["/plataformas", "Mis plataformas"],
 ];
 
 // Barra superior: transparente sobre el hero y con fondo desenfocado al bajar.
