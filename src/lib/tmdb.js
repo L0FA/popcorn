@@ -1,0 +1,134 @@
+// ============================================
+// 🎬 TMDB — datos de películas y series
+// ============================================
+// Textos en español latino (es-MX, el más cercano a cómo se habla acá) y región AR para estrenos y
+// "dónde verla". Cada respuesta queda en memoria: volver a una fila o a una ficha no repite pedidos.
+
+const BASE = "https://api.themoviedb.org/3";
+const CLAVE = import.meta.env.VITE_TMDB_API_KEY;
+export const IDIOMA = "es-MX";
+export const REGION = "AR";
+
+const cache = new Map();
+const PAISES = new Intl.DisplayNames(["es"], { type: "region" });
+
+export async function tmdb(ruta, params = {}) {
+    // Un parámetro vacío se omite (p. ej. language: "" para traer videos de todos los idiomas)
+    const query = new URLSearchParams(Object.entries({ api_key: CLAVE, language: IDIOMA, ...params }).filter(([, v]) => v !== ""));
+    const url = `${BASE}${ruta}?${query}`;
+    if (!cache.has(url)) {
+        cache.set(
+            url,
+            fetch(url).then(async (r) => {
+                if (!r.ok) throw new Error(`TMDB ${r.status}`);
+                return r.json();
+            }).catch((e) => {
+                cache.delete(url); // un error no queda guardado: el próximo intento vuelve a pedir
+                throw e;
+            }),
+        );
+    }
+    return cache.get(url);
+}
+
+export const hayClave = Boolean(CLAVE);
+
+// Imágenes: tamaños de TMDB (w342 póster en filas, w780 para vistas previas, original para el hero)
+export const imagen = (ruta, tamaño = "w500") => (ruta ? `https://image.tmdb.org/t/p/${tamaño}${ruta}` : null);
+
+// Normaliza película y serie a una forma común para las tarjetas
+export function normalizar(item, tipoForzado) {
+    const tipo = tipoForzado ?? item.media_type ?? (item.first_air_date !== undefined ? "tv" : "movie");
+    const fecha = item.release_date || item.first_air_date || "";
+    return {
+        id: item.id,
+        tipo,
+        titulo: item.title || item.name || "",
+        original: item.original_title || item.original_name || "",
+        poster: item.poster_path,
+        fondo: item.backdrop_path,
+        sinopsis: item.overview,
+        anio: fecha.slice(0, 4),
+        puntaje: item.vote_average ? Math.round(item.vote_average * 10) / 10 : null,
+        generos: item.genre_ids ?? item.genres?.map((g) => g.id) ?? [],
+    };
+}
+
+const lista = (ruta, params, tipo) =>
+    tmdb(ruta, params).then((d) => d.results.filter((r) => (r.poster_path || r.backdrop_path) && r.media_type !== "person").map((r) => normalizar(r, tipo)));
+
+export const filas = {
+    tendencias: () => lista("/trending/all/day"),
+    peliculasPopulares: () => lista("/movie/popular", { region: REGION }, "movie"),
+    enCines: () => lista("/movie/now_playing", { region: REGION }, "movie"),
+    seriesDelMomento: () => lista("/trending/tv/week", {}, "tv"),
+    mejorPuntuadas: () => lista("/movie/top_rated", {}, "movie"),
+    cineArgentino: () => lista("/discover/movie", { with_origin_country: "AR", sort_by: "popularity.desc", "vote_count.gte": 30 }, "movie"),
+    porGenero: (tipo, genero) => lista(`/discover/${tipo}`, { with_genres: genero, sort_by: "popularity.desc", "vote_count.gte": 100 }, tipo),
+};
+
+export const GENEROS = {
+    movie: [
+        [28, "Acción"], [12, "Aventura"], [16, "Animación"], [35, "Comedia"], [80, "Crimen"], [99, "Documental"],
+        [18, "Drama"], [14, "Fantasía"], [27, "Terror"], [9648, "Misterio"], [10749, "Romance"], [878, "Ciencia ficción"], [53, "Suspenso"],
+    ],
+    tv: [
+        [10759, "Acción y aventura"], [16, "Animación"], [35, "Comedia"], [80, "Crimen"], [99, "Documental"], [18, "Drama"],
+        [10765, "Ciencia ficción y fantasía"], [9648, "Misterio"], [10764, "Reality"], [10768, "Bélicas y políticas"],
+    ],
+};
+const NOMBRE_GENERO = new Map([...GENEROS.movie, ...GENEROS.tv, [10751, "Familia"], [36, "Historia"], [10402, "Música"], [10752, "Bélica"], [37, "Western"], [10762, "Infantil"]]);
+export const nombreGenero = (id) => NOMBRE_GENERO.get(id);
+
+// Videos: primero tráileres oficiales en español, después en inglés; los clips y teasers sirven para la vista previa
+export async function videos(tipo, id) {
+    const d = await tmdb(`/${tipo}/${id}/videos`, { include_video_language: "es,en,null", language: "" });
+    return ordenarVideos(d.results);
+}
+
+export function ordenarVideos(lista = []) {
+    const peso = (v) => (v.type === "Trailer" ? 0 : v.type === "Teaser" ? 1 : v.type === "Clip" ? 2 : 3) + (v.iso_639_1 === "es" ? 0 : 0.5) - (v.official ? 0.25 : 0);
+    return lista.filter((v) => v.site === "YouTube" && v.key).sort((a, b) => peso(a) - peso(b));
+}
+
+// Ficha completa en un solo pedido: videos, reparto, similares, proveedores y clasificación
+export async function ficha(tipo, id) {
+    const extra = tipo === "movie" ? "release_dates" : "content_ratings";
+    const d = await tmdb(`/${tipo}/${id}`, {
+        append_to_response: `videos,credits,similar,recommendations,watch/providers,${extra}`,
+        include_video_language: "es,en,null",
+    });
+    const proveedores = d["watch/providers"]?.results?.[REGION] ?? null;
+    const clasificacion =
+        tipo === "movie"
+            ? d.release_dates?.results?.find((r) => r.iso_3166_1 === REGION)?.release_dates?.find((x) => x.certification)?.certification
+            : d.content_ratings?.results?.find((r) => r.iso_3166_1 === REGION)?.rating;
+    const parecidos = [...(d.recommendations?.results ?? []), ...(d.similar?.results ?? [])]
+        .filter((r, i, arr) => r.poster_path && arr.findIndex((x) => x.id === r.id) === i)
+        .slice(0, 18)
+        .map((r) => normalizar(r, tipo));
+    return {
+        ...normalizar(d, tipo),
+        generos: d.genres ?? [],
+        duracion: d.runtime ?? d.episode_run_time?.[0] ?? null,
+        temporadas: d.number_of_seasons ?? null,
+        episodios: d.number_of_episodes ?? null,
+        temporadasLista: (d.seasons ?? []).filter((s) => s.season_number > 0),
+        lema: d.tagline,
+        estado: d.status,
+        creadores: d.created_by?.map((c) => c.name) ?? [],
+        direccion: d.credits?.crew?.filter((c) => c.job === "Director").map((c) => c.name) ?? [],
+        reparto: (d.credits?.cast ?? []).slice(0, 16),
+        videos: ordenarVideos(d.videos?.results),
+        proveedores,
+        clasificacion: clasificacion || null,
+        parecidos,
+        idiomaOriginal: d.original_language,
+        paises: (d.production_countries?.map((p) => p.iso_3166_1) ?? d.origin_country ?? []).map((c) => PAISES.of(c)),
+    };
+}
+
+export const buscar = (texto) =>
+    tmdb("/search/multi", { query: texto, include_adult: "false" }).then((d) =>
+        d.results.filter((r) => (r.media_type === "movie" || r.media_type === "tv") && (r.poster_path || r.backdrop_path)).slice(0, 12).map((r) => normalizar(r)),
+    );
