@@ -6,6 +6,7 @@ import QueVeoHoy from "@/components/QueVeoHoy";
 import { filas, filtroAcceso, seguirViendo } from "@/lib/tmdb";
 import { useMisPlataformas } from "@/hooks/useMisPlataformas";
 import { useSeguimiento } from "@/hooks/useSeguimiento";
+import { useMiLista } from "@/hooks/useMiLista";
 
 export default function Inicio() {
     const { ids, activo } = useMisPlataformas();
@@ -15,6 +16,14 @@ export default function Inicio() {
     const { todo: seguidas } = useSeguimiento();
     // La clave cambia con cada episodio marcado, así la fila se recalcula
     const claveSeguidas = Object.entries(seguidas).map(([id, s]) => `${id}:${s.actualizado}`).join(",");
+    // Recomendaciones: a partir de lo último que guardó y de la serie que miró más recientemente
+    const { items: miLista, esta } = useMiLista();
+    const [idSerie, serie] = Object.entries(seguidas).sort(([, a], [, b]) => b.actualizado - a.actualizado)[0] ?? [];
+    const bases = [
+        miLista[0] && { item: miLista[0], titulo: `Porque guardaste ${miLista[0].titulo}` },
+        serie && !(miLista[0]?.tipo === "tv" && String(miLista[0].id) === idSerie) && { item: { id: Number(idSerie), tipo: "tv" }, titulo: `Porque estás viendo ${serie.titulo}` },
+    ].filter(Boolean);
+    const sinLoGuardado = (lista) => lista.filter((x) => !esta(x));
 
     return (
         <>
@@ -27,9 +36,12 @@ export default function Inicio() {
                 ) : (
                     <InvitacionPlataformas />
                 )}
+                {bases.map(({ item, titulo }) => (
+                    <Fila key={`${item.tipo}-${item.id}`} titulo={titulo} cargar={() => filas.porqueTeGusto(item).then(sinLoGuardado)} clave={`porque-${item.tipo}-${item.id}`} />
+                ))}
                 <QueVeoHoy />
                 <Fila titulo="Gratis y legal" bajada="Sin suscripción, en plataformas oficiales" cargar={filas.gratisMezcla} clave="gratis-mezcla" verTodo="/gratis" />
-                <Fila titulo="En cines de Argentina" cargar={filas.enCines} clave="en-cines" variante="paisaje" />
+                <Fila titulo="En cines de Argentina" cargar={filas.enCines} clave="en-cines" variante="paisaje" verTodo="/cines" />
                 <Fila titulo="Series del momento" cargar={filas.seriesDelMomento} clave="series-momento" verTodo="/series" />
                 <Fila titulo="Cine argentino" bajada="De Relatos salvajes para acá: lo más visto hecho en casa" cargar={() => filas.cineArgentino(acceso)} clave={`cine-argentino${sufijo}`} variante="paisaje" />
                 <Fila titulo="Películas populares" cargar={filas.peliculasPopulares} clave="pelis-populares" verTodo="/peliculas" />

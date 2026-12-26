@@ -7,6 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { motion } from "motion/react";
 import { cn, RESORTE } from "@/lib/utils";
+import { CLAVES_AVANZADAS, DECADAS, DURACIONES, filtrosAvanzados, IDIOMAS_ORIGINALES, PUNTAJES } from "@/lib/filtros";
+
+const CUALQUIERA = "cualquiera";
 
 const ORDENES = [
     ["popularity.desc", "Más vistas"],
@@ -29,13 +32,15 @@ export default function Catalogo({ tipo }) {
     // Sin elección en la URL, se respeta "solo lo que puedo ver" de Mis plataformas
     const ver = params.get("ver") ?? (activo ? "mias" : "todo");
     const [paginas, setPaginas] = useState({ clave: "", items: [], pagina: 0, total: 1, cargando: false });
-    const clave = `${tipo}|${genero}|${orden}|${ver}|${ver === "mias" ? ids.join(".") : ""}`;
+    const avanzados = Object.fromEntries(CLAVES_AVANZADAS.map((k) => [k, params.get(k) ?? ""]));
+    const hayAvanzados = Object.values(avanzados).some(Boolean);
+    const clave = `${tipo}|${genero}|${orden}|${ver}|${ver === "mias" ? ids.join(".") : ""}|${Object.values(avanzados).join("|")}`;
     const faltanPlataformas = ver === "mias" && ids.length === 0;
 
     // El estado se actualiza solo cuando llega la respuesta; "cargando" lo prende el botón de "Ver más"
     const cargar = (pagina) => {
         const ordenReal = tipo === "tv" ? orden.replace("primary_release_date", "first_air_date") : orden;
-        tmdb(`/discover/${tipo}`, { sort_by: ordenReal, with_genres: genero, page: String(pagina), "vote_count.gte": orden.startsWith("vote") ? "300" : "20", ...filtroAcceso(ver, ids) })
+        tmdb(`/discover/${tipo}`, { sort_by: ordenReal, with_genres: genero, page: String(pagina), "vote_count.gte": orden.startsWith("vote") ? "300" : avanzados.puntaje ? "100" : "20", ...filtroAcceso(ver, ids), ...filtrosAvanzados(avanzados, tipo) })
             .then((d) =>
                 setPaginas((p) => ({
                     clave,
@@ -118,6 +123,42 @@ export default function Catalogo({ tipo }) {
                         </button>
                     ))}
                 </div>
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Más filtros">
+                    {[
+                        ["decada", "Año", DECADAS],
+                        ["puntaje", "Puntaje", PUNTAJES],
+                        ["duracion", "Duración", DURACIONES[tipo]],
+                        ["idioma", "Idioma original", IDIOMAS_ORIGINALES],
+                    ].map(([k, etiqueta, opciones]) => (
+                        <Select key={k} value={avanzados[k] || CUALQUIERA} onValueChange={(v) => cambiar(k, v === CUALQUIERA ? "" : v)}>
+                            <SelectTrigger
+                                aria-label={etiqueta}
+                                className={cn("h-9 rounded-full px-4 text-sm font-medium", avanzados[k] ? "bg-primary/10 text-foreground ring-1 ring-primary" : "bg-secondary text-muted-foreground")}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent position="popper">
+                                <SelectItem value={CUALQUIERA}>{etiqueta}: cualquiera</SelectItem>
+                                {opciones.map(([v, t]) => (
+                                    <SelectItem key={v} value={v}>{t}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    ))}
+                    {hayAvanzados && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const nuevos = new URLSearchParams(params);
+                                CLAVES_AVANZADAS.forEach((k) => nuevos.delete(k));
+                                setParams(nuevos, { replace: true });
+                            }}
+                            className="h-9 rounded-full px-3 text-sm font-medium text-primary hover:underline"
+                        >
+                            Limpiar filtros
+                        </button>
+                    )}
+                </div>
             </header>
 
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
@@ -144,7 +185,7 @@ export default function Catalogo({ tipo }) {
                     </Link>
                 </p>
             )}
-            {sinResultados && !faltanPlataformas && <p className="py-16 text-center text-muted-foreground">No hay {titulo.toLowerCase()} con estos filtros. Probá con otro género o con “Todo”.</p>}
+            {sinResultados && !faltanPlataformas && <p className="py-16 text-center text-muted-foreground">No hay {titulo.toLowerCase()} con estos filtros. Probá con otro género, con “Todo” o limpiando los filtros.</p>}
 
             {items.length > 0 && paginas.pagina < Math.min(paginas.total, 20) && (
                 <div className="mt-10 flex justify-center">

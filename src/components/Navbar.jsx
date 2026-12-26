@@ -14,6 +14,7 @@ const LINKS = [
     ["/", "Inicio"],
     ["/peliculas", "Películas"],
     ["/series", "Series"],
+    ["/cines", "En cines"],
     ["/gratis", "Gratis"],
     ["/plataformas", "Mis plataformas"],
 ];
@@ -46,7 +47,7 @@ export default function Navbar() {
                     <Link to="/" aria-label="ArgenPelis, inicio" className="shrink-0">
                         <Logo />
                     </Link>
-                    <ul className="hidden items-center gap-1 md:flex">
+                    <ul className="hidden items-center gap-1 lg:flex">
                         {LINKS.map(([to, texto]) => (
                             <li key={to}>
                                 <NavLink
@@ -109,7 +110,7 @@ export default function Navbar() {
                         <Sheet open={menu} onOpenChange={setMenu}>
                             <SheetTrigger
                                 aria-label="Abrir menú"
-                                className="flex size-10 items-center justify-center rounded-full bg-foreground/5 ring-1 ring-foreground/10 md:hidden"
+                                className="flex size-10 items-center justify-center rounded-full bg-foreground/5 ring-1 ring-foreground/10 lg:hidden"
                             >
                                 <Menu className="size-4" aria-hidden="true" />
                             </SheetTrigger>
@@ -120,7 +121,7 @@ export default function Navbar() {
                                 </SheetHeader>
                                 <Separator />
                                 <ul className="flex flex-col gap-1 px-4">
-                                    {[...LINKS, ["/mi-lista", "Mi lista"]].map(([to, texto]) => (
+                                    {[...LINKS, ["/mi-lista", "Mi lista"], ["/calendario", "Calendario"]].map(([to, texto]) => (
                                         <li key={to}>
                                             <NavLink
                                                 to={to}

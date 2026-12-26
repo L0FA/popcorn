@@ -19,6 +19,8 @@ export function queSigue(serie, vistos) {
 }
 
 const FECHA = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long" });
+// "2027-03-05" → "5 de marzo" (al mediodía, para que el huso horario no la corra un día)
+export const diaYMes = (fecha) => FECHA.format(new Date(`${fecha}T12:00:00`));
 
 // Texto corto para la tarjeta de "Seguir viendo"
 export function etiquetaDe(sigue) {

@@ -4,7 +4,8 @@
 // Textos en español latino (es-MX, el más cercano a cómo se habla acá) y región AR para estrenos y
 // "dónde verla". Cada respuesta queda en memoria: volver a una fila o a una ficha no repite pedidos.
 
-import { etiquetaDe, queSigue } from "./episodios.js";
+import { diaYMes, etiquetaDe, queSigue } from "./episodios.js";
+import { hoyISO } from "./calendario.js";
 
 const BASE = "https://api.themoviedb.org/3";
 const CLAVE = import.meta.env.VITE_TMDB_API_KEY;
@@ -98,6 +99,24 @@ export const filas = {
     tendencias: () => lista("/trending/all/day"),
     peliculasPopulares: () => lista("/movie/popular", { region: REGION }, "movie"),
     enCines: () => lista("/movie/now_playing", { region: REGION }, "movie"),
+    // Próximos estrenos en salas de Argentina, con la fecha en la tarjeta
+    proximosEstrenos: () =>
+        tmdb("/movie/upcoming", { region: REGION }).then((d) =>
+            d.results
+                .filter((r) => r.poster_path && r.release_date >= hoyISO())
+                .sort((a, b) => a.release_date.localeCompare(b.release_date))
+                .map((r) => ({ ...normalizar(r, "movie"), etiqueta: `Se estrena el ${diaYMes(r.release_date)}` })),
+        ),
+    // Recomendaciones a partir de un título que la persona guardó o está viendo
+    porqueTeGusto: (item) => lista(`/${item.tipo}/${item.id}/recommendations`, {}, item.tipo),
+    // Las películas de una saga, en el orden en que se estrenaron (las que no tienen fecha, al final)
+    saga: (id) =>
+        tmdb(`/collection/${id}`).then((d) =>
+            (d.parts ?? [])
+                .filter((p) => p.poster_path)
+                .sort((a, b) => (a.release_date || "9999").localeCompare(b.release_date || "9999"))
+                .map((p) => normalizar(p, "movie")),
+        ),
     seriesDelMomento: () => lista("/trending/tv/week", {}, "tv"),
     mejorPuntuadas: () => lista("/movie/top_rated", {}, "movie"),
     cineArgentino: (acceso = {}) => descubrir("movie", { with_origin_country: "AR", "vote_count.gte": 30, ...acceso }),
@@ -163,8 +182,9 @@ export async function ficha(tipo, id) {
         ...(tipo === "tv" && { emision: emisionDe(d) }),
         lema: d.tagline,
         estado: d.status,
-        creadores: d.created_by?.map((c) => c.name) ?? [],
-        direccion: d.credits?.crew?.filter((c) => c.job === "Director").map((c) => c.name) ?? [],
+        creadores: d.created_by?.map((c) => ({ id: c.id, nombre: c.name })) ?? [],
+        direccion: d.credits?.crew?.filter((c) => c.job === "Director").map((c) => ({ id: c.id, nombre: c.name })) ?? [],
+        coleccion: d.belongs_to_collection ? { id: d.belongs_to_collection.id, nombre: d.belongs_to_collection.name } : null,
         reparto: (d.credits?.cast ?? []).slice(0, 16),
         videos: ordenarVideos(d.videos?.results),
         proveedores,
@@ -206,3 +226,68 @@ export const buscar = (texto) =>
     tmdb("/search/multi", { query: texto, include_adult: "false" }).then((d) =>
         d.results.filter((r) => (r.media_type === "movie" || r.media_type === "tv") && (r.poster_path || r.backdrop_path)).slice(0, 12).map((r) => normalizar(r)),
     );
+
+// ---------- Personas ----------
+
+// Datos y filmografía de un actor, directora o guionista. Si no hay biografía en español, se usa la de inglés.
+export async function persona(id) {
+    const d = await tmdb(`/person/${id}`, { append_to_response: "combined_credits" });
+    const bio = d.biography || (await tmdb(`/person/${id}`, { language: "en-US" }).catch(() => ({}))).biography || "";
+    const { cast = [], crew = [] } = d.combined_credits ?? {};
+    const vistos = new Map();
+    // Un mismo título puede aparecer como actuación y como dirección: se juntan los papeles
+    for (const c of [...cast, ...crew.filter((c) => ["Director", "Screenplay", "Writer", "Creator"].includes(c.job))]) {
+        if ((c.media_type !== "movie" && c.media_type !== "tv") || !(c.poster_path || c.backdrop_path)) continue;
+        // En series, los "Self" de programas de entrevistas llenan la lista sin aportar
+        if (c.media_type === "tv" && /^(self|himself|herself)$/i.test(c.character ?? "")) continue;
+        const clave = `${c.media_type}-${c.id}`;
+        const papel = c.character || { Director: "Dirección", Screenplay: "Guion", Writer: "Guion", Creator: "Creación" }[c.job];
+        const previo = vistos.get(clave);
+        if (previo) {
+            if (papel && !previo.papeles.includes(papel)) previo.papeles.push(papel);
+        } else vistos.set(clave, { ...normalizar(c, c.media_type), papeles: papel ? [papel] : [], popularidad: c.popularity ?? 0, votos: c.vote_count ?? 0, fecha: c.release_date || c.first_air_date || "" });
+    }
+    return {
+        id: d.id,
+        nombre: d.name,
+        foto: d.profile_path,
+        bio,
+        oficio: { Acting: "Actuación", Directing: "Dirección", Writing: "Guion", Production: "Producción", Creator: "Creación" }[d.known_for_department] ?? d.known_for_department,
+        nacimiento: d.birthday,
+        lugar: d.place_of_birth,
+        muerte: d.deathday,
+        creditos: [...vistos.values()],
+    };
+}
+
+// ---------- Calendario ----------
+
+// Lo que viene de las series que la persona sigue o guardó, y de las películas de Mi lista que todavía no se estrenaron
+export async function calendario(seguidas, miLista) {
+    const hoy = hoyISO();
+    const series = [...new Set([...Object.keys(seguidas).map(Number), ...miLista.filter((x) => x.tipo === "tv").map((x) => x.id)])];
+    const peliculas = miLista.filter((x) => x.tipo === "movie");
+
+    const deSeries = series.map(async (id) => {
+        const d = await tmdb(`/tv/${id}`).catch(() => null);
+        const proximo = d?.next_episode_to_air;
+        if (!proximo) return [];
+        const item = normalizar(d, "tv");
+        // Toda la temporada que está en emisión, no solo el próximo episodio
+        const episodios = await temporada(id, proximo.season_number).catch(() => [proximo]);
+        return episodios
+            .filter((e) => e.air_date >= hoy)
+            .map((e) => ({ fecha: e.air_date, item, detalle: `T${e.season_number} · E${e.episode_number}${e.name && !/^Episod/i.test(e.name) ? ` · ${e.name}` : ""}` }));
+    });
+
+    const dePeliculas = peliculas.map(async ({ id }) => {
+        const d = await tmdb(`/movie/${id}`, { append_to_response: "release_dates" }).catch(() => null);
+        if (!d) return [];
+        // Primero la fecha de estreno en Argentina; si no la hay, la general
+        const local = d.release_dates?.results?.find((r) => r.iso_3166_1 === REGION)?.release_dates?.map((x) => x.release_date.slice(0, 10)).sort()[0];
+        const fecha = local || d.release_date;
+        return fecha >= hoy ? [{ fecha, item: normalizar(d, "movie"), detalle: local ? "Estreno en Argentina" : "Estreno" }] : [];
+    });
+
+    return (await Promise.all([...deSeries, ...dePeliculas])).flat();
+}

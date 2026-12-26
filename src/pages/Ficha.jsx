@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { motion } from "motion/react";
-import { Check, ExternalLink, Play, Plus, Star, Tv, Volume2, VolumeX } from "lucide-react";
-import { ficha, imagen, tmdb } from "@/lib/tmdb";
+import { Check, Eye, ExternalLink, Play, Plus, Star, Tv, Volume2, VolumeX } from "lucide-react";
+import { ficha, filas, imagen, tmdb } from "@/lib/tmdb";
 import { useDatos } from "@/hooks/useDatos";
 import { useMiLista } from "@/hooks/useMiLista";
 import { useMisPlataformas } from "@/hooks/useMisPlataformas";
+import { useVistas } from "@/hooks/useVistas";
 import { abrirTrailer } from "@/hooks/trailer";
 import VideoFondo from "@/components/VideoFondo";
 import Fila from "@/components/Fila";
@@ -46,7 +47,12 @@ export default function Ficha() {
                         {(t.direccion.length > 0 || t.creadores.length > 0) && (
                             <p className="mt-4 text-sm text-muted-foreground">
                                 {t.tipo === "tv" ? "Creada por " : "Dirigida por "}
-                                <span className="text-foreground">{(t.tipo === "tv" ? t.creadores : t.direccion).join(", ")}</span>
+                                {(t.tipo === "tv" ? t.creadores : t.direccion).map((p, i) => (
+                                    <span key={p.id}>
+                                        {i > 0 && ", "}
+                                        <Link to={`/persona/${p.id}`} className="text-foreground underline-offset-4 hover:text-primary hover:underline">{p.nombre}</Link>
+                                    </span>
+                                ))}
                             </p>
                         )}
                     </section>
@@ -58,6 +64,11 @@ export default function Ficha() {
 
             {t.reparto.length > 0 && <Reparto reparto={t.reparto} />}
             {t.temporadasLista.length > 0 && <Episodios serie={t} />}
+            {t.coleccion && (
+                <div className="mt-14">
+                    <Fila titulo={t.coleccion.nombre} bajada="Toda la saga, en el orden en que se estrenó" cargar={() => filas.saga(t.coleccion.id)} clave={`saga-${t.coleccion.id}`} />
+                </div>
+            )}
             {t.parecidos.length > 0 && (
                 <div className="mt-14">
                     <Fila titulo="Si te gustó, mirá" cargar={() => Promise.resolve(t.parecidos)} clave={`parecidos-${t.tipo}-${t.id}`} />
@@ -74,6 +85,8 @@ function Cabecera({ t }) {
     const [enMovimiento, setEnMovimiento] = useState(false);
     const clip = t.videos[0];
     const enLista = esta(t);
+    const { de, alternar: alternarVista, puntuar } = useVistas();
+    const vista = t.tipo === "movie" ? de(t) : null;
     const datos = [t.anio, duracionTexto(t.duracion), t.temporadas && `${t.temporadas} ${t.temporadas === 1 ? "temporada" : "temporadas"}`, t.clasificacion].filter(Boolean);
 
     return (
@@ -147,6 +160,20 @@ function Cabecera({ t }) {
                             {enLista ? <Check className="size-5" aria-hidden="true" /> : <Plus className="size-5" aria-hidden="true" />}
                             {enLista ? "En Mi lista" : "Mi lista"}
                         </button>
+                        {t.tipo === "movie" && (
+                            <button
+                                type="button"
+                                onClick={() => alternarVista(t)}
+                                aria-pressed={Boolean(vista)}
+                                className={cn(
+                                    "flex h-12 items-center gap-2 rounded-full px-5 font-semibold ring-1 backdrop-blur-md transition-colors",
+                                    vista ? "bg-primary text-primary-foreground ring-primary" : "bg-foreground/10 ring-foreground/20 hover:bg-foreground/20",
+                                )}
+                            >
+                                {vista ? <Check className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
+                                {vista ? "La viste" : "Ya la vi"}
+                            </button>
+                        )}
                         {enMovimiento && (
                             <button
                                 type="button"
@@ -161,6 +188,7 @@ function Cabecera({ t }) {
                             </button>
                         )}
                     </div>
+                    {vista && <Estrellas valor={vista.mio} onElegir={(n) => puntuar(t, n)} />}
                 </motion.div>
             </div>
         </header>
@@ -305,6 +333,7 @@ function Reparto({ reparto }) {
             <ul className="fila-scroll flex gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 sm:scroll-px-10 sm:px-10 lg:scroll-px-14 lg:px-14">
                 {reparto.map((p) => (
                     <li key={p.credit_id} className="w-32 shrink-0 snap-start">
+                        <Link to={`/persona/${p.id}`} className="group block rounded-xl focus-visible:ring-2 focus-visible:ring-primary">
                         {p.profile_path ? (
                             <img src={imagen(p.profile_path, "w185")} alt="" loading="lazy" className="aspect-[3/4] w-full rounded-xl object-cover ring-1 ring-border" />
                         ) : (
@@ -312,12 +341,38 @@ function Reparto({ reparto }) {
                                 {p.name.split(" ").map((x) => x[0]).slice(0, 2).join("")}
                             </span>
                         )}
-                        <p className="mt-2 text-sm leading-tight font-semibold">{p.name}</p>
+                        <p className="mt-2 text-sm leading-tight font-semibold group-hover:text-primary">{p.name}</p>
                         {p.character && <p className="mt-0.5 text-xs text-muted-foreground">{p.character}</p>}
+                        </Link>
                     </li>
                 ))}
             </ul>
         </section>
+    );
+}
+
+// Puntaje propio de 1 a 5 estrellas
+function Estrellas({ valor, onElegir }) {
+    return (
+        <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground" id="tu-puntaje">Tu puntaje</span>
+            <div className="flex" role="radiogroup" aria-labelledby="tu-puntaje">
+                {[1, 2, 3, 4, 5].map((n) => (
+                    <motion.button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={valor === n}
+                        aria-label={`${n} ${n === 1 ? "estrella" : "estrellas"}`}
+                        onClick={() => onElegir(n)}
+                        whileTap={{ scale: 0.8 }}
+                        className="p-1 text-sol"
+                    >
+                        <Star className={cn("size-6 transition-colors", valor >= n ? "fill-current" : "text-foreground/30")} aria-hidden="true" />
+                    </motion.button>
+                ))}
+            </div>
+        </div>
     );
 }
 

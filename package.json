@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "node src/lib/episodios.test.js"
+    "test": "node src/lib/episodios.test.js && node src/lib/extras.test.js"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.0",
