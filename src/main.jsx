@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from "react-router";
+import { motion } from "motion/react";
 import "./index.css";
 import { hayClave } from "@/lib/tmdb";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -29,7 +30,9 @@ function Estructura() {
             <main id="contenido">
                 {hayClave ? (
                     <Suspense fallback={<div className="min-h-[80svh]" />}>
-                        <Outlet />
+                        <motion.div key={pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }}>
+                            <Outlet />
+                        </motion.div>
                     </Suspense>
                 ) : (
                     <SinClave />

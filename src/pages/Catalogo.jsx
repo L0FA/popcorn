@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router";
 import { GENEROS, normalizar, tmdb } from "@/lib/tmdb";
 import TarjetaTitulo from "@/components/TarjetaTitulo";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 
 const ORDENES = [
@@ -53,22 +55,23 @@ export default function Catalogo({ tipo }) {
     const titulo = tipo === "tv" ? "Series" : "Películas";
 
     return (
-        <div className="px-5 pt-32 sm:px-10 md:pt-28 lg:px-14">
+        <div className="px-5 pt-24 sm:px-10 md:pt-28 lg:px-14">
             <header className="mb-8 flex flex-col gap-5">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                     <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">{titulo}</h1>
-                    <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                        Ordenar por
-                        <select
-                            value={orden}
-                            onChange={(e) => cambiar("orden", e.target.value)}
-                            className="h-10 rounded-full bg-secondary px-4 text-sm font-medium text-foreground ring-1 ring-border focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-                        >
-                            {ORDENES.map(([v, t]) => (
-                                <option key={v} value={v}>{t}</option>
-                            ))}
-                        </select>
-                    </label>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span id="ordenar">Ordenar por</span>
+                        <Select value={orden} onValueChange={(v) => cambiar("orden", v)}>
+                            <SelectTrigger aria-labelledby="ordenar" className="h-10 min-w-40 rounded-full bg-secondary px-4 font-medium text-foreground">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent position="popper" align="end">
+                                {ORDENES.map(([v, t]) => (
+                                    <SelectItem key={v} value={v}>{t}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
                 <div className="fila-scroll -mx-5 flex gap-2 overflow-x-auto px-5 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Géneros">
                     {[["", "Todos"], ...GENEROS[tipo]].map(([id, nombre]) => (
@@ -78,11 +81,14 @@ export default function Catalogo({ tipo }) {
                             onClick={() => cambiar("genero", String(id))}
                             aria-pressed={String(id) === genero}
                             className={cn(
-                                "h-9 shrink-0 rounded-full px-4 text-sm font-medium ring-1 transition-colors",
-                                String(id) === genero ? "bg-foreground text-background ring-foreground" : "bg-secondary text-muted-foreground ring-border hover:text-foreground",
+                                "relative h-9 shrink-0 rounded-full px-4 text-sm font-medium ring-1 transition-colors",
+                                String(id) === genero ? "text-primary-foreground ring-primary" : "bg-secondary text-muted-foreground ring-border hover:text-foreground",
                             )}
                         >
-                            {nombre}
+                            {String(id) === genero && (
+                                <motion.span layoutId="genero-activo" className="absolute inset-0 rounded-full bg-primary" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />
+                            )}
+                            <span className="relative">{nombre}</span>
                         </button>
                     ))}
                 </div>

@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router";
-import { Bookmark, Search } from "lucide-react";
+import { Bookmark, Menu, Search } from "lucide-react";
+import { motion } from "motion/react";
+import SelectorTema from "@/components/SelectorTema";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Separator } from "@/components/ui/separator";
 import Logo from "@/components/Logo";
 import Buscador from "@/components/Buscador";
 import { useMiLista } from "@/hooks/useMiLista";
@@ -16,6 +20,7 @@ const LINKS = [
 export default function Navbar() {
     const [bajo, setBajo] = useState(false);
     const [buscando, setBuscando] = useState(false);
+    const [menu, setMenu] = useState(false);
     const { items } = useMiLista();
 
     useEffect(() => {
@@ -32,7 +37,7 @@ export default function Navbar() {
             <header
                 className={cn(
                     "fixed inset-x-0 top-0 z-30 transition-[background-color,box-shadow,backdrop-filter] duration-300",
-                    bajo ? "bg-background/80 shadow-lg shadow-black/30 backdrop-blur-xl" : "bg-gradient-to-b from-background/80 to-transparent",
+                    bajo ? "bg-background/80 shadow-lg shadow-black/10 backdrop-blur-xl dark:shadow-black/40" : "bg-gradient-to-b from-background/80 to-transparent",
                 )}
             >
                 <nav className="flex h-16 items-center gap-6 px-5 sm:px-10 lg:px-14" aria-label="Principal">
@@ -46,10 +51,17 @@ export default function Navbar() {
                                     to={to}
                                     end={to === "/"}
                                     className={({ isActive }) =>
-                                        cn("rounded-full px-3.5 py-2 text-sm font-medium transition-colors", isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:text-foreground")
+                                        cn("relative block rounded-full px-3.5 py-2 text-sm font-medium transition-colors", isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground")
                                     }
                                 >
-                                    {texto}
+                                    {({ isActive }) => (
+                                        <>
+                                            {isActive && (
+                                                <motion.span layoutId="seccion-activa" className="absolute inset-0 rounded-full bg-foreground/10" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />
+                                            )}
+                                            <span className="relative">{texto}</span>
+                                        </>
+                                    )}
                                 </NavLink>
                             </li>
                         ))}
@@ -79,22 +91,38 @@ export default function Navbar() {
                                 <span className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-sol px-1 text-[11px] font-bold text-sol-foreground">{items.length}</span>
                             )}
                         </NavLink>
+                        <SelectorTema />
+                        <Sheet open={menu} onOpenChange={setMenu}>
+                            <SheetTrigger
+                                aria-label="Abrir menú"
+                                className="flex size-10 items-center justify-center rounded-full bg-foreground/5 ring-1 ring-foreground/10 md:hidden"
+                            >
+                                <Menu className="size-4" aria-hidden="true" />
+                            </SheetTrigger>
+                            <SheetContent side="right" className="w-72">
+                                <SheetHeader>
+                                    <SheetTitle><Logo /></SheetTitle>
+                                    <SheetDescription>Películas y series, y dónde verlas en Argentina.</SheetDescription>
+                                </SheetHeader>
+                                <Separator />
+                                <ul className="flex flex-col gap-1 px-4">
+                                    {[...LINKS, ["/mi-lista", "Mi lista"]].map(([to, texto]) => (
+                                        <li key={to}>
+                                            <NavLink
+                                                to={to}
+                                                end={to === "/"}
+                                                onClick={() => setMenu(false)}
+                                                className={({ isActive }) => cn("block rounded-lg px-3 py-2.5 font-medium", isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
+                                            >
+                                                {texto}
+                                            </NavLink>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </SheetContent>
+                        </Sheet>
                     </div>
                 </nav>
-                {/* En celular, las secciones van en una segunda línea */}
-                <ul className="flex gap-1 px-5 pb-2 md:hidden">
-                    {LINKS.map(([to, texto]) => (
-                        <li key={to}>
-                            <NavLink
-                                to={to}
-                                end={to === "/"}
-                                className={({ isActive }) => cn("rounded-full px-3 py-1.5 text-sm font-medium", isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground")}
-                            >
-                                {texto}
-                            </NavLink>
-                        </li>
-                    ))}
-                </ul>
             </header>
             <Buscador abierto={buscando} setAbierto={setBuscando} />
         </>

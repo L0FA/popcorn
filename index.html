@@ -5,8 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="ArgentMovies: películas y series con tráiler al pasar el cursor, sinopsis y dónde verlas en Argentina." />
-    <meta name="theme-color" content="#0a0d16" />
+    <meta name="theme-color" content="#050505" />
     <title>ArgentMovies</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem("argentmovies:tema");
+        var oscuro = t === "oscuro" || (t !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", oscuro);
+        if (!oscuro) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#ffffff");
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

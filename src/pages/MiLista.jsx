@@ -7,7 +7,7 @@ export default function MiLista() {
     const { items } = useMiLista();
 
     return (
-        <div className="px-5 pt-32 sm:px-10 md:pt-28 lg:px-14">
+        <div className="px-5 pt-24 sm:px-10 md:pt-28 lg:px-14">
             <header className="mb-8">
                 <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Mi lista</h1>
                 <p className="mt-2 text-muted-foreground">
