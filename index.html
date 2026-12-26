@@ -1,10 +1,20 @@
-<!doctype html>
-<html lang="es">
+<!DOCTYPE html>
+<html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Netflix Clone</title>
+    <meta name="description" content="ArgenPelis: películas y series con tráiler al pasar el cursor, sinopsis y dónde verlas en Argentina." />
+    <meta name="theme-color" content="#050505" />
+    <title>ArgenPelis</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem("argentmovies:tema");
+        var oscuro = t === "oscuro" || (t !== "claro" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.classList.toggle("dark", oscuro);
+        if (!oscuro) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#ffffff");
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

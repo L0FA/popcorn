@@ -1,79 +1,134 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/onest";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================
+   ArgenPelis — sistema de diseño
+   Los colores de la bandera: celeste para la interfaz, blanco de fondo en el tema claro, negro en el
+   oscuro y el amarillo del Sol de Mayo para lo que importa (puntajes, el botón de tráiler).
+   En claro el celeste se oscurece un punto para que el texto celeste se lea sobre blanco.
+   Bricolage para títulos con carácter, Onest para leer cómodo.
+   Los nombres siguen los de shadcn/ui, así sus componentes toman la paleta sin tocarlos.
+   ============================================ */
 :root {
-  --bg-primary: #0f0f1a;
-  --bg-secondary: #1a1a2e;
-  --bg-card: #16162a;
-  --color-primary: #ff6b35;
-  --color-secondary: #f73e3e;
-  --color-accent: #ffd23f;
-  --text-primary: #ffffff;
-  --text-secondary: #a0a0b0;
-  --gradient-primary: linear-gradient(135deg, #ff6b35 0%, #f73e3e 100%);
-  --gradient-gold: linear-gradient(135deg, #ffd23f 0%, #ff9f1c 100%);
+    --radius: 0.75rem;
+    --background: #ffffff;
+    --foreground: #0d1620;
+    --card: #f3f8fd;
+    --card-foreground: #0d1620;
+    --popover: #ffffff;
+    --popover-foreground: #0d1620;
+    --primary: #2f80c4;
+    --primary-foreground: #ffffff;
+    --secondary: #eaf3fb;
+    --secondary-foreground: #0d1620;
+    --muted: #eaf3fb;
+    --muted-foreground: #51606f;
+    --accent: #deecf8;
+    --accent-foreground: #0d1620;
+    --destructive: #d93a40;
+    --border: #d5e4f1;
+    --input: #c9dbeb;
+    --ring: #74acdf;
+    --sol: #f6b40e;
+    --sol-foreground: #1c1300;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+.dark {
+    --background: #050505;
+    --foreground: #f4f7fa;
+    --card: #101214;
+    --card-foreground: #f4f7fa;
+    --popover: #141619;
+    --popover-foreground: #f4f7fa;
+    --primary: #74acdf;
+    --primary-foreground: #04101c;
+    --secondary: #1a1d21;
+    --secondary-foreground: #f4f7fa;
+    --muted: #1a1d21;
+    --muted-foreground: #9aa3ad;
+    --accent: #20252b;
+    --accent-foreground: #f4f7fa;
+    --destructive: #f2555a;
+    --border: #25292f;
+    --input: #2c3138;
+    --ring: #74acdf;
+    /* En oscuro el amarillo se reemplaza por un celeste más claro que el de la interfaz, para que siga destacando */
+    --sol: #a6d6ff;
+    --sol-foreground: #04101c;
 }
 
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
+@theme inline {
+    --font-sans: "Onest Variable", system-ui, sans-serif;
+    --font-display: "Bricolage Grotesque Variable", "Onest Variable", sans-serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-sol: var(--sol);
+    --color-sol-foreground: var(--sol-foreground);
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
 }
 
-#root {
-  min-height: 100vh;
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        color-scheme: light;
+        scrollbar-color: var(--border) transparent;
+    }
+    html.dark {
+        color-scheme: dark;
+    }
+    body {
+        @apply bg-background font-sans text-foreground antialiased;
+        overflow-x: clip;
+    }
+    ::selection {
+        background: color-mix(in srgb, var(--primary) 35%, transparent);
+    }
 }
 
-a {
-  text-decoration: none;
-  color: inherit;
+/* Filas: scroll horizontal sin barra visible, con encaje suave a cada tarjeta */
+.fila-scroll {
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+}
+.fila-scroll::-webkit-scrollbar {
+    display: none;
 }
 
-button {
-  font-family: inherit;
+/* Línea del sol que se llena mientras se decide si mostrar la vista previa */
+@keyframes llenar {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
 }
 
-.loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  font-size: 1.5rem;
-  color: var(--text-secondary);
-}
-
-.rows-container {
-  position: relative;
-  z-index: 1;
-  margin-top: -100px;
-  padding-top: 100px;
-  background: linear-gradient(to top, var(--bg-primary) 50%, transparent);
-}
-
-::selection {
-  background: var(--color-primary);
-  color: white;
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-primary);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-secondary);
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 1ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 1ms !important;
+    }
 }
