@@ -4,6 +4,7 @@ import { Bookmark, CalendarDays, Download, Eye, Star, Upload } from "lucide-reac
 import { useMiLista } from "@/hooks/useMiLista";
 import { useVistas } from "@/hooks/useVistas";
 import { exportar, importar, validar } from "@/lib/respaldo";
+import { useCuenta } from "@/lib/cuenta";
 import TarjetaTitulo from "@/components/TarjetaTitulo";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -12,13 +13,16 @@ const GRILLA = "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-4 sm:g
 export default function MiLista() {
     const { items } = useMiLista();
     const { lista: vistas } = useVistas();
+    const { email } = useCuenta();
 
     return (
         <div className="px-5 pt-24 sm:px-10 md:pt-28 lg:px-14">
             <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="font-display text-4xl font-extrabold tracking-tight sm:text-5xl">Mi lista</h1>
-                    <p className="mt-2 text-muted-foreground">Se guarda en este dispositivo. Para pasarla a otro, usá el respaldo de abajo.</p>
+                    <p className="mt-2 text-muted-foreground">
+                        {email ? `Se guarda en tu cuenta (${email}) y la ves en todos tus dispositivos.` : "Se guarda en este dispositivo. Iniciá sesión para tenerla en todos lados."}
+                    </p>
                 </div>
                 <Link to="/calendario" className="flex h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium ring-1 ring-border transition-colors hover:ring-primary/60">
                     <CalendarDays className="size-4 text-primary" aria-hidden="true" /> Ver el calendario
@@ -84,7 +88,7 @@ function Vacio({ icono: Icono, texto }) {
     );
 }
 
-// Exportar e importar todo lo guardado (Mi lista, vistas, plataformas, series y tema) en un archivo
+// Exportar e importar todo lo guardado (Mi lista, vistas, plataformas y series) en un archivo
 function Respaldo() {
     const entrada = useRef(null);
     const [aviso, setAviso] = useState(null);

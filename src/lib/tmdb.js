@@ -7,8 +7,8 @@
 import { diaYMes, etiquetaDe, queSigue } from "./episodios.js";
 import { hoyISO } from "./calendario.js";
 
-const BASE = "https://api.themoviedb.org/3";
-const CLAVE = import.meta.env.VITE_TMDB_API_KEY;
+// Los pedidos pasan por nuestro servidor, que agrega la clave: así no queda expuesta en el navegador
+const BASE = "/api/tmdb";
 export const IDIOMA = "es-MX";
 export const REGION = "AR";
 
@@ -17,7 +17,7 @@ const PAISES = new Intl.DisplayNames(["es"], { type: "region" });
 
 export async function tmdb(ruta, params = {}) {
     // Un parámetro vacío se omite (p. ej. language: "" para traer videos de todos los idiomas)
-    const query = new URLSearchParams(Object.entries({ api_key: CLAVE, language: IDIOMA, ...params }).filter(([, v]) => v !== ""));
+    const query = new URLSearchParams(Object.entries({ language: IDIOMA, ...params }).filter(([, v]) => v !== ""));
     const url = `${BASE}${ruta}?${query}`;
     if (!cache.has(url)) {
         cache.set(
@@ -34,7 +34,6 @@ export async function tmdb(ruta, params = {}) {
     return cache.get(url);
 }
 
-export const hayClave = Boolean(CLAVE);
 
 // Imágenes: tamaños de TMDB (w342 póster en filas, w780 para vistas previas, original para el hero)
 export const imagen = (ruta, tamaño = "w500") => (ruta ? `https://image.tmdb.org/t/p/${tamaño}${ruta}` : null);

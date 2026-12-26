@@ -3,12 +3,12 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from "react-router";
 import { MotionConfig, motion } from "motion/react";
 import "./index.css";
-import { hayClave } from "@/lib/tmdb";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ReproductorTrailer from "@/components/ReproductorTrailer";
 import Inicio from "@/pages/Inicio";
+import { iniciar } from "@/lib/cuenta";
 // El inicio va en el paquete principal; el resto se baja recién al entrar
 const Catalogo = lazy(() => import("@/pages/Catalogo"));
 const Ficha = lazy(() => import("@/pages/Ficha"));
@@ -35,32 +35,16 @@ function Estructura() {
             </a>
             <Navbar />
             <main id="contenido">
-                {hayClave ? (
-                    <Suspense fallback={<div className="min-h-[80svh]" />}>
-                        <motion.div key={pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }}>
-                            <Outlet />
-                        </motion.div>
-                    </Suspense>
-                ) : (
-                    <SinClave />
-                )}
+                <Suspense fallback={<div className="min-h-[80svh]" />}>
+                    <motion.div key={pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: "easeOut" }}>
+                        <Outlet />
+                    </motion.div>
+                </Suspense>
             </main>
             <Footer />
             <ReproductorTrailer />
         </TooltipProvider>
         </MotionConfig>
-    );
-}
-
-function SinClave() {
-    return (
-        <div className="mx-auto flex min-h-[70svh] max-w-lg flex-col justify-center gap-3 px-5 pt-24">
-            <h1 className="font-display text-3xl font-bold">Falta la clave de TMDB</h1>
-            <p className="text-muted-foreground">
-                Copiá <code className="rounded bg-secondary px-1.5 py-0.5">.env.example</code> como <code className="rounded bg-secondary px-1.5 py-0.5">.env</code> y completá{" "}
-                <code className="rounded bg-secondary px-1.5 py-0.5">VITE_TMDB_API_KEY</code> con tu clave de themoviedb.org. Después reiniciá el servidor.
-            </p>
-        </div>
     );
 }
 
@@ -75,6 +59,9 @@ function NoEncontrado() {
         </div>
     );
 }
+
+// Si hay sesión abierta, trae y sincroniza los datos de la cuenta
+iniciar();
 
 createRoot(document.getElementById("root")).render(
     <StrictMode>

@@ -4,13 +4,12 @@
 const esObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const esTitulo = (x) => esObjeto(x) && Number.isInteger(x.id) && (x.tipo === "movie" || x.tipo === "tv");
 
-// Qué forma tiene que tener cada dato para aceptarlo
-const FORMAS = {
+// Qué forma tiene que tener cada dato para aceptarlo (también la usa el servidor para validar lo que se sincroniza)
+export const FORMAS = {
     "argentmovies:mi-lista": (v) => Array.isArray(v) && v.every(esTitulo),
     "argentmovies:plataformas": (v) => esObjeto(v) && Array.isArray(v.ids) && v.ids.every(Number.isInteger) && typeof v.solo === "boolean",
     "argentmovies:seguimiento": (v) => esObjeto(v) && Object.values(v).every((s) => esObjeto(s) && Array.isArray(s.vistos) && s.vistos.every((k) => /^\d+-\d+$/.test(k))),
     "argentmovies:vistas": (v) => esObjeto(v) && Object.values(v).every(esTitulo),
-    "argentmovies:tema": (v) => ["claro", "oscuro", "sistema"].includes(v),
 };
 
 export function exportar(almacenamiento = localStorage) {

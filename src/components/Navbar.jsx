@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Separator } from "@/components/ui/separator";
 import Logo from "@/components/Logo";
 import Buscador from "@/components/Buscador";
+import BotonCuenta from "@/components/BotonCuenta";
 import { useMiLista } from "@/hooks/useMiLista";
 import { cn, RESORTE } from "@/lib/utils";
 
@@ -107,6 +108,7 @@ export default function Navbar() {
                             </AnimatePresence>
                         </NavLink>
                         <SelectorTema />
+                        <BotonCuenta />
                         <Sheet open={menu} onOpenChange={setMenu}>
                             <SheetTrigger
                                 aria-label="Abrir menú"

@@ -38,16 +38,16 @@ const memoria = (inicial = {}) => {
 };
 const origen = memoria({
     "argentmovies:mi-lista": JSON.stringify([{ id: 550, tipo: "movie", titulo: "El club de la pelea" }]),
-    "argentmovies:tema": JSON.stringify("oscuro"),
+    "argentmovies:plataformas": JSON.stringify({ ids: [8], solo: true }),
     "otra-app": "no se exporta",
 });
 const archivo = exportar(origen);
-assert.deepEqual(Object.keys(archivo.datos), ["argentmovies:mi-lista", "argentmovies:tema"]);
+assert.deepEqual(Object.keys(archivo.datos), ["argentmovies:mi-lista", "argentmovies:plataformas"]);
 const destino = memoria();
 importar(validar(JSON.parse(JSON.stringify(archivo))), destino);
-assert.equal(destino.getItem("argentmovies:tema"), '"oscuro"');
+assert.equal(destino.getItem("argentmovies:plataformas"), '{"ids":[8],"solo":true}');
 assert.throws(() => validar({ app: "otra" }), /no es un respaldo/);
-assert.throws(() => validar({ app: "argenpelis", datos: { "argentmovies:mi-lista": [{ id: "x" }], "argentmovies:tema": "rojo" } }), /no tiene datos/);
+assert.throws(() => validar({ app: "argenpelis", datos: { "argentmovies:mi-lista": [{ id: "x" }], "argentmovies:vistas": "rojo" } }), /no tiene datos/);
 // Lo válido entra aunque otra parte venga rota
 assert.deepEqual(Object.keys(validar({ app: "argenpelis", datos: { "argentmovies:plataformas": { ids: [8], solo: true }, "argentmovies:vistas": "roto" } })), ["argentmovies:plataformas"]);
 
