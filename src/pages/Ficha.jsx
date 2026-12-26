@@ -9,6 +9,7 @@ import { useMisPlataformas } from "@/hooks/useMisPlataformas";
 import { abrirTrailer } from "@/hooks/trailer";
 import VideoFondo from "@/components/VideoFondo";
 import Fila from "@/components/Fila";
+import Episodios from "@/components/Episodios";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,7 @@ export default function Ficha() {
             </div>
 
             {t.reparto.length > 0 && <Reparto reparto={t.reparto} />}
-            {t.temporadasLista.length > 0 && <Temporadas temporadas={t.temporadasLista} />}
+            {t.temporadasLista.length > 0 && <Episodios serie={t} />}
             {t.parecidos.length > 0 && (
                 <div className="mt-14">
                     <Fila titulo="Si te gustó, mirá" cargar={() => Promise.resolve(t.parecidos)} clave={`parecidos-${t.tipo}-${t.id}`} />
@@ -313,29 +314,6 @@ function Reparto({ reparto }) {
                         )}
                         <p className="mt-2 text-sm leading-tight font-semibold">{p.name}</p>
                         {p.character && <p className="mt-0.5 text-xs text-muted-foreground">{p.character}</p>}
-                    </li>
-                ))}
-            </ul>
-        </section>
-    );
-}
-
-function Temporadas({ temporadas }) {
-    return (
-        <section aria-labelledby="temporadas" className="mt-14">
-            <h2 id="temporadas" className="mb-4 px-5 font-display text-2xl font-bold sm:px-10 lg:px-14">Temporadas</h2>
-            <ul className="fila-scroll flex gap-4 overflow-x-auto scroll-px-5 px-5 pb-2 sm:scroll-px-10 sm:px-10 lg:scroll-px-14 lg:px-14">
-                {temporadas.map((s) => (
-                    <li key={s.id} className="w-36 shrink-0 snap-start">
-                        {s.poster_path ? (
-                            <img src={imagen(s.poster_path, "w185")} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-xl object-cover ring-1 ring-border" />
-                        ) : (
-                            <span className="flex aspect-[2/3] w-full items-center justify-center rounded-xl bg-card font-display text-3xl font-bold text-muted-foreground ring-1 ring-border">{s.season_number}</span>
-                        )}
-                        <p className="mt-2 text-sm font-semibold">{s.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                            {s.episode_count} episodios{s.air_date ? ` · ${s.air_date.slice(0, 4)}` : ""}
-                        </p>
                     </li>
                 ))}
             </ul>

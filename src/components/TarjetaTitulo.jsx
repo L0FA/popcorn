@@ -63,7 +63,8 @@ export default function TarjetaTitulo({ item, variante = "poster", className }) 
                 {paisaje && (
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background via-background/70 to-transparent p-3 pt-10">
                         <span className="block truncate font-display text-base font-semibold">{item.titulo}</span>
-                        {item.anio && <span className="text-xs text-muted-foreground">{item.anio}</span>}
+                        {/* En "Seguir viendo" la etiqueta dice qué episodio toca; si no, va el año */}
+                        {item.etiqueta ? <span className="text-xs font-semibold text-primary">{item.etiqueta}</span> : item.anio && <span className="text-xs text-muted-foreground">{item.anio}</span>}
                     </span>
                 )}
                 {preparando && (

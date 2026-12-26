@@ -3,19 +3,24 @@ import { MonitorPlay } from "lucide-react";
 import Hero from "@/components/Hero";
 import Fila from "@/components/Fila";
 import QueVeoHoy from "@/components/QueVeoHoy";
-import { filas, filtroAcceso } from "@/lib/tmdb";
+import { filas, filtroAcceso, seguirViendo } from "@/lib/tmdb";
 import { useMisPlataformas } from "@/hooks/useMisPlataformas";
+import { useSeguimiento } from "@/hooks/useSeguimiento";
 
 export default function Inicio() {
     const { ids, activo } = useMisPlataformas();
     // Con "solo lo que puedo ver" activo, las filas por género se limitan a las plataformas elegidas
     const acceso = activo ? filtroAcceso("mias", ids) : {};
     const sufijo = activo ? `-mias-${ids.join(".")}` : "";
+    const { todo: seguidas } = useSeguimiento();
+    // La clave cambia con cada episodio marcado, así la fila se recalcula
+    const claveSeguidas = Object.entries(seguidas).map(([id, s]) => `${id}:${s.actualizado}`).join(",");
 
     return (
         <>
             <Hero />
             <div className="relative z-10 mt-4 flex flex-col gap-10 sm:gap-12">
+                {claveSeguidas && <Fila titulo="Seguir viendo" bajada="El próximo episodio de las series que estás mirando" cargar={() => seguirViendo(seguidas)} clave={`seguir-${claveSeguidas}`} variante="paisaje" />}
                 <Fila titulo="Tendencias de hoy" bajada="Lo que más se está viendo en este momento" cargar={filas.tendencias} clave="tendencias" />
                 {ids.length > 0 ? (
                     <Fila titulo="En tus plataformas" bajada="Lo más visto que ya podés ver hoy" cargar={() => filas.enMisPlataformas(ids)} clave={`mis-plataformas-${ids.join(".")}`} verTodo="/peliculas?ver=mias" />

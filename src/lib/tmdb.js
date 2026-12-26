@@ -4,6 +4,8 @@
 // Textos en español latino (es-MX, el más cercano a cómo se habla acá) y región AR para estrenos y
 // "dónde verla". Cada respuesta queda en memoria: volver a una fila o a una ficha no repite pedidos.
 
+import { etiquetaDe, queSigue } from "./episodios.js";
+
 const BASE = "https://api.themoviedb.org/3";
 const CLAVE = import.meta.env.VITE_TMDB_API_KEY;
 export const IDIOMA = "es-MX";
@@ -158,6 +160,7 @@ export async function ficha(tipo, id) {
         temporadas: d.number_of_seasons ?? null,
         episodios: d.number_of_episodes ?? null,
         temporadasLista: (d.seasons ?? []).filter((s) => s.season_number > 0),
+        ...(tipo === "tv" && { emision: emisionDe(d) }),
         lema: d.tagline,
         estado: d.status,
         creadores: d.created_by?.map((c) => c.name) ?? [],
@@ -170,6 +173,33 @@ export async function ficha(tipo, id) {
         idiomaOriginal: d.original_language,
         paises: (d.production_countries?.map((p) => p.iso_3166_1) ?? d.origin_country ?? []).map((c) => PAISES.of(c)),
     };
+}
+
+// ---------- Seguimiento de series ----------
+
+// Lo que hace falta para saber qué episodio sigue: temporadas, último emitido y próximo anunciado
+const episodioDe = (x) => (x ? { temporada: x.season_number, episodio: x.episode_number, fecha: x.air_date } : null);
+const emisionDe = (d) => ({
+    temporadas: (d.seasons ?? []).filter((s) => s.season_number > 0).map((s) => ({ numero: s.season_number, episodios: s.episode_count })),
+    ultimo: episodioDe(d.last_episode_to_air),
+    proximo: episodioDe(d.next_episode_to_air),
+});
+
+export const temporada = (id, numero) => tmdb(`/tv/${id}/season/${numero}`).then((d) => d.episodes ?? []);
+
+// "Seguir viendo": las series que la persona sigue, con lo que le toca, de la más reciente a la más vieja.
+// Las que ya terminó (sin nada anunciado) no aparecen.
+export async function seguirViendo(seguidas) {
+    const ordenadas = Object.entries(seguidas).sort(([, a], [, b]) => b.actualizado - a.actualizado);
+    const filas = await Promise.all(
+        ordenadas.map(async ([id, s]) => {
+            const d = await tmdb(`/tv/${id}`).catch(() => null);
+            if (!d) return null;
+            const sigue = queSigue(emisionDe(d), new Set(s.vistos));
+            return sigue.tipo === "al-dia" ? null : { ...normalizar(d, "tv"), etiqueta: etiquetaDe(sigue) };
+        }),
+    );
+    return filas.filter(Boolean);
 }
 
 export const buscar = (texto) =>
