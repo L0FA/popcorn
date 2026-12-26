@@ -5,7 +5,7 @@ import TarjetaTitulo from "@/components/TarjetaTitulo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { motion } from "motion/react";
-import { cn } from "@/lib/utils";
+import { cn, RESORTE } from "@/lib/utils";
 
 const ORDENES = [
     ["popularity.desc", "Más vistas"],
@@ -86,7 +86,7 @@ export default function Catalogo({ tipo }) {
                             )}
                         >
                             {String(id) === genero && (
-                                <motion.span layoutId="genero-activo" className="absolute inset-0 rounded-full bg-primary" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />
+                                <motion.span layoutId="genero-activo" className="absolute inset-0 rounded-full bg-primary" transition={RESORTE} />
                             )}
                             <span className="relative">{nombre}</span>
                         </button>

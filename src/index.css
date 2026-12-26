@@ -56,6 +56,9 @@
     --border: #25292f;
     --input: #2c3138;
     --ring: #74acdf;
+    /* En oscuro el amarillo se reemplaza por un celeste más claro que el de la interfaz, para que siga destacando */
+    --sol: #a6d6ff;
+    --sol-foreground: #04101c;
 }
 
 @theme inline {

@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Outlet, Route, Routes, useLocation } from "react-router";
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import "./index.css";
 import { hayClave } from "@/lib/tmdb";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,6 +22,8 @@ function Estructura() {
     }, [pathname]);
 
     return (
+        // reducedMotion="user": con "reducir movimiento" activado, Motion salta las animaciones de movimiento
+        <MotionConfig reducedMotion="user">
         <TooltipProvider delayDuration={300}>
             <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
                 Saltar al contenido
@@ -41,6 +43,7 @@ function Estructura() {
             <Footer />
             <ReproductorTrailer />
         </TooltipProvider>
+        </MotionConfig>
     );
 }
 

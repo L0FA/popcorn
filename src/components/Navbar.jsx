@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { Bookmark, Menu, Search } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import SelectorTema from "@/components/SelectorTema";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Separator } from "@/components/ui/separator";
 import Logo from "@/components/Logo";
 import Buscador from "@/components/Buscador";
 import { useMiLista } from "@/hooks/useMiLista";
-import { cn } from "@/lib/utils";
+import { cn, RESORTE } from "@/lib/utils";
 
 const LINKS = [
     ["/", "Inicio"],
@@ -57,7 +57,7 @@ export default function Navbar() {
                                     {({ isActive }) => (
                                         <>
                                             {isActive && (
-                                                <motion.span layoutId="seccion-activa" className="absolute inset-0 rounded-full bg-foreground/10" transition={{ type: "spring", bounce: 0.2, duration: 0.45 }} />
+                                                <motion.span layoutId="seccion-activa" className="absolute inset-0 rounded-full bg-foreground/10" transition={RESORTE} />
                                             )}
                                             <span className="relative">{texto}</span>
                                         </>
@@ -87,9 +87,21 @@ export default function Navbar() {
                             }
                         >
                             <Bookmark className="size-4" aria-hidden="true" />
-                            {items.length > 0 && (
-                                <span className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-sol px-1 text-[11px] font-bold text-sol-foreground">{items.length}</span>
-                            )}
+                            <AnimatePresence>
+                                {items.length > 0 && (
+                                    // La clave cambia con el número: cada vez que se agrega o se quita un título, el contador rebota
+                                    <motion.span
+                                        key={items.length}
+                                        initial={{ scale: 0.4 }}
+                                        animate={{ scale: 1 }}
+                                        exit={{ scale: 0, opacity: 0 }}
+                                        transition={{ type: "spring", bounce: 0.55, duration: 0.4 }}
+                                        className="absolute -top-1 -right-1 flex min-w-5 items-center justify-center rounded-full bg-sol px-1 text-[11px] font-bold text-sol-foreground"
+                                    >
+                                        {items.length}
+                                    </motion.span>
+                                )}
+                            </AnimatePresence>
                         </NavLink>
                         <SelectorTema />
                         <Sheet open={menu} onOpenChange={setMenu}>

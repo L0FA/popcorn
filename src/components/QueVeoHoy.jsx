@@ -8,7 +8,7 @@ import { abrirTrailer } from "@/hooks/trailer";
 import VideoFondo from "@/components/VideoFondo";
 import TarjetaTitulo, { rutaDe } from "@/components/TarjetaTitulo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn, RESORTE } from "@/lib/utils";
 
 // "¿Qué veo hoy?": elegís cómo estás y cuánto tiempo tenés; sale una película elegida (con su tráiler
 // corriendo) y dos alternativas. "Otra opción" vuelve a sortear dentro de lo mismo.
@@ -70,11 +70,12 @@ export default function QueVeoHoy() {
                                     onClick={() => setAnimo(a)}
                                     aria-pressed={a[0] === animo[0]}
                                     className={cn(
-                                        "h-10 rounded-full px-4 text-sm font-semibold ring-1 transition-colors",
-                                        a[0] === animo[0] ? "bg-sol text-sol-foreground ring-sol" : "bg-secondary text-foreground/85 ring-border hover:ring-foreground/40",
+                                        "relative h-10 rounded-full px-4 text-sm font-semibold ring-1 transition-colors",
+                                        a[0] === animo[0] ? "text-sol-foreground ring-sol" : "bg-secondary text-foreground/85 ring-border hover:ring-foreground/40",
                                     )}
                                 >
-                                    {a[1]}
+                                    {a[0] === animo[0] && <motion.span layoutId="animo-activo" className="absolute inset-0 rounded-full bg-sol" transition={RESORTE} />}
+                                    <span className="relative">{a[1]}</span>
                                 </button>
                             ))}
                         </div>
@@ -87,11 +88,12 @@ export default function QueVeoHoy() {
                                     onClick={() => setTiempo(t)}
                                     aria-pressed={t[0] === tiempo[0]}
                                     className={cn(
-                                        "h-9 rounded-full px-3.5 text-sm font-medium ring-1 transition-colors",
-                                        t[0] === tiempo[0] ? "bg-primary text-primary-foreground ring-primary" : "text-muted-foreground ring-border hover:text-foreground",
+                                        "relative h-9 rounded-full px-3.5 text-sm font-medium ring-1 transition-colors",
+                                        t[0] === tiempo[0] ? "text-primary-foreground ring-primary" : "text-muted-foreground ring-border hover:text-foreground",
                                     )}
                                 >
-                                    {t[1]}
+                                    {t[0] === tiempo[0] && <motion.span layoutId="tiempo-activo" className="absolute inset-0 rounded-full bg-primary" transition={RESORTE} />}
+                                    <span className="relative">{t[1]}</span>
                                 </button>
                             ))}
                         </div>

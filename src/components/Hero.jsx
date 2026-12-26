@@ -8,7 +8,7 @@ import { useMiLista } from "@/hooks/useMiLista";
 import { abrirTrailer } from "@/hooks/trailer";
 import VideoFondo from "@/components/VideoFondo";
 import { rutaDe } from "@/components/TarjetaTitulo";
-import { cn } from "@/lib/utils";
+import { cn, RESORTE } from "@/lib/utils";
 
 // Cartelera viva: los títulos en tendencia del día. Cada uno arranca con su imagen y, en un segundo y medio,
 // pasa a su tráiler en movimiento. Se usa el logo oficial del título cuando TMDB lo tiene.
@@ -57,15 +57,17 @@ export default function Hero() {
                         aria-label={`Ver ${d.titulo}`}
                         aria-current={i === indice}
                         className={cn(
-                            "relative aspect-video w-28 overflow-hidden rounded-md ring-1 transition-all lg:w-32",
-                            i === indice ? "ring-sol" : "opacity-60 ring-foreground/20 hover:opacity-100",
+                            "relative aspect-video w-28 rounded-md transition-opacity lg:w-32",
+                            i === indice ? "" : "opacity-60 hover:opacity-100",
                         )}
                     >
-                        <img src={imagen(d.fondo, "w300")} alt="" className="size-full object-cover" />
+                        <img src={imagen(d.fondo, "w300")} alt="" className="size-full rounded-md object-cover ring-1 ring-foreground/20" />
+                        {/* El marco viaja de una miniatura a la otra en vez de aparecer y desaparecer */}
+                        {i === indice && <motion.span layoutId="hero-activo" className="absolute -inset-1 rounded-lg ring-2 ring-sol" transition={RESORTE} />}
                         {i === indice && (
                             <span
                                 key={`${indice}-${pausado}`}
-                                className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-sol"
+                                className="absolute inset-x-0 bottom-0 h-0.5 origin-left rounded-b-md bg-sol"
                                 style={{ animation: pausado ? "none" : `llenar ${ROTAR_MS}ms linear forwards` }}
                             />
                         )}
