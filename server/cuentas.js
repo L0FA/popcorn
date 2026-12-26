@@ -24,8 +24,10 @@ export async function verificar(password, guardado) {
     return timingSafeEqual(calculado, esperado);
 }
 
-// Para que una cuenta inexistente tarde lo mismo que una contraseña equivocada
-export const HASH_FALSO = await hashear(randomBytes(16).toString("hex"));
+// Para que una cuenta inexistente tarde lo mismo que una contraseña equivocada.
+// Sin await de nivel superior: el servidor de Hostinger (LiteSpeed) carga la app con require().
+let hashFalso = null;
+export const hashDeRelleno = () => (hashFalso ??= hashear(randomBytes(16).toString("hex")));
 
 const sha = (t) => createHash("sha256").update(t).digest("hex");
 

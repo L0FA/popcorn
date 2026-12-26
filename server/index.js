@@ -6,7 +6,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { crearTablas, db, hayBase } from "./db.js";
-import { anotarFallo, bloqueado, crearSesion, DIAS_SESION, emailValido, HASH_FALSO, hashear, limpiarFallos, passwordValida, revocarSesion, usuarioDeSesion, verificar } from "./cuentas.js";
+import { anotarFallo, bloqueado, crearSesion, DIAS_SESION, emailValido, hashDeRelleno, hashear, limpiarFallos, passwordValida, revocarSesion, usuarioDeSesion, verificar } from "./cuentas.js";
 import { FORMAS } from "../src/lib/respaldo.js";
 
 const PUERTO = process.env.PORT || 3001;
@@ -94,7 +94,7 @@ api.post("/ingreso", async (req, res, next) => {
         const freno = `${req.ip}|${correo}`;
         if (bloqueado(freno)) return res.status(429).json({ error: "Demasiados intentos. Probá de nuevo en 10 minutos." });
         const [rows] = await db.execute("SELECT id, hash FROM usuarios WHERE email = ?", [correo]);
-        const ok = await verificar(password.slice(0, 200), rows[0]?.hash ?? HASH_FALSO);
+        const ok = await verificar(password.slice(0, 200), rows[0]?.hash ?? (await hashDeRelleno()));
         if (!rows.length || !ok) {
             anotarFallo(freno);
             return res.status(401).json({ error: "El email o la contraseña no coinciden." });
