@@ -6,7 +6,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================
-   ArgentMovies — sistema de diseño
+   ArgenPelis — sistema de diseño
    Los colores de la bandera: celeste para la interfaz, blanco de fondo en el tema claro, negro en el
    oscuro y el amarillo del Sol de Mayo para lo que importa (puntajes, el botón de tráiler).
    En claro el celeste se oscurece un punto para que el texto celeste se lea sobre blanco.

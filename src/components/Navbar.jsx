@@ -41,7 +41,7 @@ export default function Navbar() {
                 )}
             >
                 <nav className="flex h-16 items-center gap-6 px-5 sm:px-10 lg:px-14" aria-label="Principal">
-                    <Link to="/" aria-label="ArgentMovies, inicio" className="shrink-0">
+                    <Link to="/" aria-label="ArgenPelis, inicio" className="shrink-0">
                         <Logo />
                     </Link>
                     <ul className="hidden items-center gap-1 md:flex">

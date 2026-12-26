@@ -1,5 +1,5 @@
-// Logo de ArgentMovies: un sol de dieciséis rayos (largos y cortos, como el Sol de Mayo) con un botón de
-// play calado en el centro. "Argent" pesa más; "Movies" va en celeste.
+// Logo de ArgenPelis: un sol de dieciséis rayos (largos y cortos, como el Sol de Mayo) con un botón de
+// play calado en el centro. "Argen" pesa más; "Pelis" va en celeste.
 const RAYOS = Array.from({ length: 16 }, (_, i) => i);
 
 export function LogoSol({ className = "size-8", girando = false }) {
@@ -22,8 +22,8 @@ export default function Logo({ className = "" }) {
         <span className={`inline-flex items-center gap-2 ${className}`}>
             <LogoSol />
             <span className="font-display text-xl leading-none tracking-tight">
-                <span className="font-extrabold text-foreground">Argent</span>
-                <span className="font-medium text-primary">Movies</span>
+                <span className="font-extrabold text-foreground">Argen</span>
+                <span className="font-medium text-primary">Pelis</span>
             </span>
         </span>
     );

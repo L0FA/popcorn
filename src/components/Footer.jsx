@@ -31,7 +31,7 @@ export default function Footer() {
                     </a>
                     .
                 </p>
-                <p>© {new Date().getFullYear()} ArgentMovies. Hecho por LOFA.</p>
+                <p>© {new Date().getFullYear()} ArgenPelis. Hecho por LOFA.</p>
             </div>
         </footer>
     );

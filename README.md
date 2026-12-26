@@ -1,4 +1,4 @@
-# 🎬 ArgentMovies
+# 🎬 ArgenPelis
 
 Películas y series con el tráiler en movimiento apenas pasás el cursor, la sinopsis completa y **dónde verlas en Argentina**.
 Antes se llamaba Popcorn y era una copia de IMDb; esta es su versión con identidad propia.
