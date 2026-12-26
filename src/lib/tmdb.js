@@ -109,7 +109,8 @@ export async function ficha(tipo, id) {
         .map((r) => normalizar(r, tipo));
     return {
         ...normalizar(d, tipo),
-        generos: d.genres ?? [],
+        // TMDB no traduce algunos géneros de series ("Sci-Fi & Fantasy"): se usa el nombre propio cuando lo hay
+        generos: (d.genres ?? []).map((g) => ({ id: g.id, name: nombreGenero(g.id) ?? g.name })),
         duracion: d.runtime ?? d.episode_run_time?.[0] ?? null,
         temporadas: d.number_of_seasons ?? null,
         episodios: d.number_of_episodes ?? null,
