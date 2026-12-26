@@ -47,8 +47,9 @@ app.get(/^\/api\/tmdb(\/.*)$/, async (req, res) => {
 
 // ---------- Cuentas ----------
 const leerCookie = (req) => Object.fromEntries((req.headers.cookie ?? "").split(";").map((c) => c.trim().split("=").map(decodeURIComponent)))[COOKIE];
+// secure: con HTTPS detrás del proxy de Hostinger (trust proxy); en localhost va por http
 const ponerCookie = (res, token) =>
-    res.cookie(COOKIE, token, { httpOnly: true, secure: res.req.secure, // HTTPS detrás del proxy de Hostinger (trust proxy); en localhost, http sameSite: "lax", maxAge: DIAS_SESION * 864e5, path: "/" });
+    res.cookie(COOKIE, token, { httpOnly: true, secure: res.req.secure, sameSite: "lax", maxAge: DIAS_SESION * 864e5, path: "/" });
 
 const api = express.Router();
 api.use((req, res, next) => {
